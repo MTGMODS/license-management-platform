@@ -2,7 +2,7 @@ from app.domain.schemas import AdRequest, AdResponse
 from app.infrastructure.gemini import GeminiError, generate_text
 
 
-PRO_RULES = """
+DEFAULT_PRO_RULES = """
 Ты редактор объявлений в Arizona/SAMP.
 
 Задача:
@@ -65,7 +65,7 @@ class AIEditorService:
             text = await generate_text(
                 api_key=data.api_key.get_secret_value(),
                 text=data.text,
-                instructions=data.pro_rules or PRO_RULES,
+                instructions=data.pro_rules or DEFAULT_PRO_RULES,
             )
         except GeminiError as error:
             return AdResponse(success=False, msg=str(error))
