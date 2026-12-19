@@ -1,10 +1,10 @@
 /**
- * Server names as the helper itself reports them. The usage payload carries
+ * Server display names. The usage payload carries
  * only numeric ids, so without this table the charts read "Server 32" instead
  * of "Space".
  *
- * Mirrors the `servers` table in the Lua source; keep the two in step when a
- * server is added.
+ * Keep IDs in step with the Lua source when a server is added. Display names
+ * may differ: Rodina Mobile uses neutral numbered labels on the website.
  */
 
 type ServerProject = 'arizona' | 'arizonaMobile' | 'arizonaVc' | 'rodina' | 'rodinaMobile'
@@ -71,8 +71,9 @@ const RODINA: Record<number, string> = {
 }
 
 const RODINA_MOBILE: Record<number, string> = {
-  401: 'Москва',
-  402: 'Санкт Петербург',
+  401: 'Rodina Mobile 1',
+  402: 'Rodina Mobile 2',
+  403: 'Rodina Mobile 3',
 }
 
 function collect(source: Record<number, string>, project: ServerProject): [number, ServerInfo][] {
