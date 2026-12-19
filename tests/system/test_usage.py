@@ -23,6 +23,33 @@ async def test_supported_server_ranges(component, server):
     assert component("app.domain.models").LaunchPayload(**{**PAYLOAD, "server": server}).server == server
 
 
+@pytest.mark.parametrize("server", [401, 402, 403])
+@pytest.mark.parametrize("field", ["server", "server_id"])
+async def test_rodina_mobile_launch_is_saved_and_counted(component, db, api, server, field):
+    payload = {key: value for key, value in PAYLOAD.items() if key != "server"}
+    payload.update({field: server, "device": "MOBILE", "version": "1.2.3 VIP"})
+    for _ in range(2):
+        response = await api.post("/api/v1/usage/launch", json=payload)
+        assert response.status_code == 200 and response.json()["status"] == "success"
+
+    database = component("app.shared.database")
+    repo = component("app.infrastructure.repository")
+    async with database.AsyncSessionLocal() as other:
+        rows = (await other.scalars(select(repo.LaunchModel))).all()
+        assert len(rows) == 2 and all(row.server == server for row in rows)
+        stats = await repo.LaunchRepository(other).get_heavy_public_stats()
+
+    servers = stats["distribution"]["servers"]
+    assert [row["server"] for row in servers] == [server]
+    product = next(row for row in stats["distribution"]["products"] if row["product"] == "rodina_mobile")
+    for period in ("all_time", "30d", "24h", "1h"):
+        assert stats["overview"]["launches"][period] == 2
+        for bucket in (servers[0], product, stats["overview"]["devices"]["mobile"]):
+            assert bucket["launches"][period] == 2
+            assert bucket["users"][period] == 1
+            assert bucket["vip_users"][period] == 1
+
+
 async def test_launch_alias_persistence_and_unique_users(component, db, api):
     payload = {**PAYLOAD, "server_id": PAYLOAD["server"]}
     del payload["server"]
